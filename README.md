@@ -46,60 +46,66 @@
         .toast-enter { animation: slideIn 0.3s ease-out forwards; }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans antialiased min-h-screen">
+<body class="bg-gray-50 text-gray-800 font-sans antialiased min-h-screen pb-24 lg:pb-0">
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Header -->
     <header class="bg-brand-700 text-white p-4 shadow-md sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto flex items-center gap-3">
-            <i class="fa-solid fa-leaf text-2xl text-brand-100"></i>
-            <h1 class="text-xl md:text-2xl font-bold tracking-wide">Job Pricing Estimator</h1>
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-leaf text-2xl text-brand-100"></i>
+                <h1 class="text-xl md:text-2xl font-bold tracking-wide">Estimator</h1>
+            </div>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <main class="max-w-7xl mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
         
         <!-- Left Column: Controls & Inputs -->
-        <div class="lg:col-span-5 space-y-6">
+        <div class="lg:col-span-5 space-y-4 md:space-y-6">
             
             <!-- 1. Time Tracker (Stopwatch) -->
-            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
-                <div class="flex items-center justify-between mb-4">
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 md:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <h2 class="text-lg font-semibold text-gray-700"><i class="fa-solid fa-stopwatch text-brand-500 mr-2"></i> Labor Time</h2>
-                    <div class="flex items-center gap-2">
-                        <label class="text-sm text-gray-500">Rate $/hr:</label>
-                        <input type="number" id="hourly-rate" value="45" class="w-20 px-2 py-1 border border-gray-300 rounded text-right focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="updateTotals()">
+                    <div class="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
+                        <label class="text-sm font-medium text-gray-600">Rate $/hr:</label>
+                        <input type="number" id="hourly-rate" value="45" class="w-20 px-3 py-2 text-lg border border-gray-300 rounded-md text-right focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="updateTotals()">
                     </div>
                 </div>
                 
                 <div class="text-center mb-6">
                     <div id="stopwatch-display" class="text-5xl md:text-6xl font-mono font-light text-gray-800 tracking-wider">00:00:00</div>
-                    <div id="time-cost-preview" class="text-brand-600 font-semibold mt-2 text-lg">$0.00</div>
+                    <div id="time-cost-preview" class="text-brand-600 font-semibold mt-2 text-xl">$0.00</div>
                 </div>
 
-                <div class="flex justify-center gap-4">
-                    <button id="btn-start" onclick="toggleTimer()" class="w-16 h-16 rounded-full bg-brand-500 hover:bg-brand-600 text-white shadow-lg flex items-center justify-center transition transform hover:scale-105">
-                        <i id="play-icon" class="fa-solid fa-play text-xl ml-1"></i>
+                <div class="flex justify-center gap-6">
+                    <button id="btn-start" onclick="toggleTimer()" class="w-20 h-20 md:w-16 md:h-16 rounded-full bg-brand-500 hover:bg-brand-600 text-white shadow-lg flex items-center justify-center transition transform hover:scale-105 active:scale-95">
+                        <i id="play-icon" class="fa-solid fa-play text-2xl md:text-xl ml-1"></i>
                     </button>
-                    <button onclick="resetTimer()" class="w-16 h-16 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 shadow flex items-center justify-center transition">
-                        <i class="fa-solid fa-arrow-rotate-left text-xl"></i>
+                    <button onclick="resetTimer()" class="w-20 h-20 md:w-16 md:h-16 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 shadow flex items-center justify-center transition active:scale-95">
+                        <i class="fa-solid fa-arrow-rotate-left text-2xl md:text-xl"></i>
                     </button>
                 </div>
             </section>
 
             <!-- 2. Extra Costs -->
-            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 md:p-5">
                 <h2 class="text-lg font-semibold text-gray-700 mb-4"><i class="fa-solid fa-cart-plus text-brand-500 mr-2"></i> Extra Costs</h2>
                 
-                <form id="extra-form" class="flex gap-2 mb-4" onsubmit="addExtraCost(event)">
-                    <input type="text" id="extra-name" placeholder="Item (e.g. Mulch, Gas)" class="flex-1 px-3 py-2 border border-gray-300 rounded outline-none focus:border-brand-500 transition" required>
-                    <div class="relative w-28">
-                        <span class="absolute left-3 top-2 text-gray-500">$</span>
-                        <input type="number" id="extra-amount" step="0.01" min="0" placeholder="0.00" class="w-full pl-7 pr-2 py-2 border border-gray-300 rounded outline-none focus:border-brand-500 transition" required>
+                <form id="extra-form" class="flex flex-col sm:flex-row gap-3 mb-4" onsubmit="addExtraCost(event)">
+                    <input type="text" id="extra-name" placeholder="Item (e.g. Mulch)" class="flex-1 px-4 py-3 sm:py-2 text-lg sm:text-base border border-gray-300 rounded-lg outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition" required>
+                    <div class="flex gap-3">
+                        <div class="relative flex-1 sm:w-32">
+                            <span class="absolute left-4 sm:left-3 top-3 sm:top-2 text-gray-500 text-lg sm:text-base">$</span>
+                            <input type="number" id="extra-amount" step="0.01" min="0" placeholder="0.00" class="w-full pl-8 pr-3 py-3 sm:py-2 text-lg sm:text-base border border-gray-300 rounded-lg outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition" required>
+                        </div>
+                        <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-6 sm:px-4 py-3 sm:py-2 rounded-lg transition active:scale-95 flex items-center justify-center">
+                            <i class="fa-solid fa-plus text-lg"></i><span class="ml-2 sm:hidden font-medium">Add</span>
+                        </button>
                     </div>
-                    <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-4 rounded transition"><i class="fa-solid fa-plus"></i></button>
                 </form>
 
                 <div class="max-h-48 overflow-y-auto border-t border-gray-100 pt-2" id="extras-list">
@@ -109,62 +115,73 @@
                 
                 <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-100">
                     <span class="font-medium text-gray-600">Extras Total:</span>
-                    <span class="font-semibold text-gray-800 text-lg" id="extras-total-display">$0.00</span>
+                    <span class="font-semibold text-gray-800 text-xl" id="extras-total-display">$0.00</span>
                 </div>
             </section>
 
         </div>
 
         <!-- Right Column: Map & Totals -->
-        <div class="lg:col-span-7 space-y-6 flex flex-col">
+        <div class="lg:col-span-7 space-y-4 md:space-y-6 flex flex-col">
             
             <!-- Map & Mileage Calculator -->
-            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 flex-1 flex flex-col">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 md:p-5 flex-1 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <h2 class="text-lg font-semibold text-gray-700"><i class="fa-solid fa-route text-brand-500 mr-2"></i> Route & Mileage</h2>
-                    <div class="flex items-center gap-2">
-                        <label class="text-sm text-gray-500">Rate $/mi:</label>
-                        <input type="number" id="mileage-rate" value="0.67" step="0.01" class="w-20 px-2 py-1 border border-gray-300 rounded text-right focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="updateTotals()">
+                    <div class="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-100">
+                        <label class="text-sm font-medium text-gray-600">Rate $/mi:</label>
+                        <input type="number" id="mileage-rate" value="0.67" step="0.01" class="w-24 px-3 py-2 text-lg border border-gray-300 rounded-md text-right focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="updateTotals()">
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between mb-4 bg-gray-50 p-3 rounded-lg border border-gray-200 shadow-inner">
-                    <label class="text-gray-700 font-medium">Job Distance (miles):</label>
-                    <input type="number" id="manual-distance" value="0" step="0.1" min="0" class="w-24 px-3 py-2 border border-gray-300 rounded text-right focus:ring-brand-500 focus:border-brand-500 outline-none transition font-bold text-lg" oninput="updateTotals()">
+                <div class="flex items-center justify-between mb-4 bg-blue-50 p-3 rounded-lg border border-blue-100 shadow-inner">
+                    <label class="text-blue-800 font-medium text-lg">Job Distance (mi):</label>
+                    <input type="number" id="manual-distance" value="0" step="0.1" min="0" class="w-28 px-3 py-2 border border-blue-300 rounded-md text-right focus:ring-brand-500 focus:border-brand-500 outline-none transition font-bold text-xl text-blue-900 bg-white" oninput="updateTotals()">
                 </div>
 
+                <p class="text-sm text-gray-500 mb-3 px-1"><i class="fa-solid fa-route mr-1"></i> Drag the <b>Green marker</b> (Start) and <b>Blue marker</b> (Job Site) to automatically find the best driving route.</p>
+                
                 <!-- Interactive Leaflet Map replacing Static Google Maps iFrame -->
-                <div id="map" class="w-full flex-1 min-h-[350px] md:min-h-[400px] rounded-xl border border-gray-300 z-10"></div>
+                <div id="map" class="w-full flex-1 min-h-[300px] md:min-h-[400px] rounded-xl border border-gray-300 z-10"></div>
 
             </section>
 
-            <!-- Grand Totals -->
-            <section class="bg-gray-800 text-white rounded-2xl shadow-lg p-6">
+            <!-- Grand Totals (Desktop mainly, kept for summary view) -->
+            <section class="bg-gray-800 text-white rounded-2xl shadow-lg p-5 md:p-6 mb-4 md:mb-0">
                 <h2 class="text-xl font-bold mb-4 border-b border-gray-600 pb-2">Job Summary</h2>
                 
                 <div class="space-y-3 mb-6">
-                    <div class="flex justify-between items-center text-gray-300">
+                    <div class="flex justify-between items-center text-gray-300 text-sm md:text-base">
                         <span>Labor (<span id="summary-time">0.0</span> hrs @ $<span id="summary-hr-rate">45</span>/hr)</span>
-                        <span id="summary-time-cost">$0.00</span>
+                        <span id="summary-time-cost" class="font-medium">$0.00</span>
                     </div>
-                    <div class="flex justify-between items-center text-gray-300">
+                    <div class="flex justify-between items-center text-gray-300 text-sm md:text-base">
                         <span>Mileage (<span id="summary-miles">0.00</span> mi @ $<span id="summary-mi-rate">0.67</span>/mi)</span>
-                        <span id="summary-mileage-cost">$0.00</span>
+                        <span id="summary-mileage-cost" class="font-medium">$0.00</span>
                     </div>
-                    <div class="flex justify-between items-center text-gray-300">
+                    <div class="flex justify-between items-center text-gray-300 text-sm md:text-base">
                         <span>Additional Costs</span>
-                        <span id="summary-extras-cost">$0.00</span>
+                        <span id="summary-extras-cost" class="font-medium">$0.00</span>
                     </div>
                 </div>
 
                 <div class="flex justify-between items-center bg-gray-900 rounded-xl p-4 border border-brand-500 border-opacity-50 shadow-inner">
-                    <span class="text-xl text-gray-200">Grand Total</span>
-                    <span id="grand-total" class="text-4xl font-bold text-brand-400">$0.00</span>
+                    <span class="text-lg md:text-xl text-gray-200">Grand Total</span>
+                    <span id="grand-total" class="text-3xl md:text-4xl font-bold text-brand-400">$0.00</span>
                 </div>
             </section>
         </div>
 
     </main>
+
+    <!-- Mobile Sticky Footer for Grand Total -->
+    <div class="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 text-white p-4 shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.2)] lg:hidden z-50 flex justify-between items-center pb-safe">
+        <div class="flex flex-col">
+            <span class="text-xs text-brand-400 uppercase font-bold tracking-wider">Live Estimate</span>
+            <span class="text-sm text-gray-300">Grand Total</span>
+        </div>
+        <div id="mobile-grand-total" class="text-3xl font-bold text-white">$0.00</div>
+    </div>
 
     <script>
         /* --- Toast Notification System --- */
@@ -328,24 +345,17 @@
             
             document.getElementById('summary-extras-cost').innerText = `$${state.metrics.extraTotal.toFixed(2)}`;
             document.getElementById('grand-total').innerText = `$${grandTotal.toFixed(2)}`;
+            
+            // Update Mobile Sticky Footer
+            const mobileTotalEl = document.getElementById('mobile-grand-total');
+            if (mobileTotalEl) {
+                mobileTotalEl.innerText = `$${grandTotal.toFixed(2)}`;
+            }
         }
 
-        /* --- Interactive Map & OSM Data Logic --- */
-        const HOME_BASE = { name: "Home Base (Bishop Post Office)", lat: 37.3615918, lon: -118.4003580 };
-        
-        // POIs extracted from the provided OpenStreetMap XML Data
-        const osmPointsOfInterest = [
-            { name: "West Bishop", lat: 37.3612756, lon: -118.4364728, type: "quarter" },
-            { name: "Oteys Sierra Village", lat: 37.3595740, lon: -118.4596146, type: "hamlet" },
-            { name: "Elm Street Elementary School", lat: 37.3651973, lon: -118.4052519, type: "school" },
-            { name: "Lassen College", lat: 37.3677073, lon: -118.4223337, type: "school" },
-            { name: "Pine Street School", lat: 37.3641803, lon: -118.4053197, type: "school" },
-            { name: "Saint Timothys Episcopal Church", lat: 37.3664344, lon: -118.3996712, type: "place_of_worship" },
-            { name: "Wildrose Home", lat: 37.3474295, lon: -118.4301114, type: "school" },
-            { name: "Northern Inyo Hospital", lat: 37.3620480, lon: -118.4055188, type: "hospital" },
-            { name: "Grandma's Seasoning Restaurant", lat: 37.3614919, lon: -118.4008074, type: "restaurant" },
-            { name: "The Village Cafe", lat: 37.3752959, lon: -118.4139894, type: "restaurant" }
-        ];
+        /* --- Interactive Map Logic --- */
+        const DEFAULT_START = { lat: 37.3615918, lon: -118.4003580 }; // Bishop area
+        let map, startMarker, endMarker, routeLine;
 
         function calculateDistanceInMiles(lat1, lon1, lat2, lon2) {
             const R = 3958.8; // Radius of the earth in miles
@@ -358,55 +368,101 @@
             return R * c; 
         }
 
+        async function updateMapDistance() {
+            const startPos = startMarker.getLatLng();
+            const endPos = endMarker.getLatLng();
+            
+            try {
+                // Fetch best driving route using Open Source Routing Machine (OSRM) API
+                const url = `https://router.project-osrm.org/route/v1/driving/${startPos.lng},${startPos.lat};${endPos.lng},${endPos.lat}?overview=full&geometries=geojson`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.code === 'Ok' && data.routes.length > 0) {
+                    const route = data.routes[0];
+                    
+                    // Convert route distance from meters to miles
+                    const distMiles = route.distance * 0.000621371; 
+                    
+                    // Map GeoJSON coordinates [lon, lat] to Leaflet coordinates [lat, lon]
+                    const coordinates = route.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+                    
+                    if (routeLine) {
+                        routeLine.setLatLngs(coordinates);
+                        // Make it a solid, thicker line to indicate a real road route
+                        routeLine.setStyle({ dashArray: null, weight: 4, opacity: 0.9 }); 
+                    }
+
+                    // Sync with input and trigger cost recalculation
+                    document.getElementById('manual-distance').value = distMiles.toFixed(1);
+                    updateTotals();
+                    return; // Exit out early if routing succeeded
+                }
+            } catch (error) {
+                console.warn("Routing API failed, falling back to straight-line distance:", error);
+            }
+
+            // --- Fallback: Calculate straight-line Haversine distance if API fails ---
+            const distMiles = calculateDistanceInMiles(startPos.lat, startPos.lng, endPos.lat, endPos.lng);
+            
+            // Update visual line connecting the markers (straight line)
+            if(routeLine) {
+                routeLine.setLatLngs([startPos, endPos]);
+                // Dashed line indicates direct "as the crow flies" fallback
+                routeLine.setStyle({ dashArray: '8, 8', weight: 3, opacity: 0.7 });
+            }
+
+            // Sync with input and trigger cost recalculation
+            document.getElementById('manual-distance').value = distMiles.toFixed(1);
+            updateTotals();
+        }
+
         function initMap() {
-            // Initialize map centered on Home Base
-            const map = L.map('map').setView([HOME_BASE.lat, HOME_BASE.lon], 13);
+            // Initialize map
+            map = L.map('map').setView([DEFAULT_START.lat, DEFAULT_START.lon], 13);
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
 
-            // Add Home Base Marker (Green)
-            const homeIcon = L.icon({
+            // Setup Start Marker (Green)
+            const startIcon = L.icon({
                 iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
                 shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-                iconSize: [25, 41],
-                iconAnchor: [12, 41],
-                popupAnchor: [1, -34],
-                shadowSize: [41, 41]
+                iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+            });
+            
+            // Setup End Marker (Blue)
+            const endIcon = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
             });
 
-            L.marker([HOME_BASE.lat, HOME_BASE.lon], { icon: homeIcon }).addTo(map)
-                .bindPopup(`<b>${HOME_BASE.name}</b><br>Operations Center`)
-                .openPopup();
+            // Add Draggable Markers
+            startMarker = L.marker([DEFAULT_START.lat, DEFAULT_START.lon], { icon: startIcon, draggable: true }).addTo(map)
+                .bindPopup(`<b>Start Location</b><br>Drag to move`);
+                
+            // Place job marker slightly offset so it doesn't overlap the start marker immediately
+            endMarker = L.marker([DEFAULT_START.lat + 0.015, DEFAULT_START.lon - 0.015], { icon: endIcon, draggable: true }).addTo(map)
+                .bindPopup(`<b>Job Site</b><br>Drag to move`);
 
-            // Add extracted POIs from the OSM XML
-            osmPointsOfInterest.forEach(poi => {
-                const marker = L.marker([poi.lat, poi.lon]).addTo(map);
-                
-                // Calculate distance for the popup
-                const distMiles = calculateDistanceInMiles(HOME_BASE.lat, HOME_BASE.lon, poi.lat, poi.lon);
-                
-                marker.bindPopup(`
-                    <div class="text-center">
-                        <b class="block text-gray-800 text-sm mb-1">${poi.name}</b>
-                        <span class="text-xs text-gray-500 capitalize block mb-2">${poi.type.replace('_', ' ')}</span>
-                        <span class="text-brand-600 font-semibold text-sm mb-3 block">${distMiles.toFixed(1)} miles away</span>
-                        <button onclick="setJobDistance(${distMiles})" class="bg-brand-500 text-white px-3 py-1.5 rounded text-xs hover:bg-brand-600 transition w-full shadow-sm">
-                            Set as Job Location
-                        </button>
-                    </div>
-                `);
-            });
+            // Draw a dashed line between them
+            routeLine = L.polyline([startMarker.getLatLng(), endMarker.getLatLng()], {
+                color: '#3b82f6', // Tailwind blue-500
+                dashArray: '8, 8',
+                weight: 3,
+                opacity: 0.7
+            }).addTo(map);
+
+            // Listen for drag events to recalculate distance dynamically
+            startMarker.on('dragend', updateMapDistance);
+            endMarker.on('dragend', updateMapDistance);
+            
+            // Run initial calculation once map loads
+            updateMapDistance();
         }
-
-        // Global function so the Leaflet popup button can call it
-        window.setJobDistance = function(miles) {
-            document.getElementById('manual-distance').value = miles.toFixed(1);
-            updateTotals();
-            showToast(`Job distance set to ${miles.toFixed(1)} miles`, 'success');
-        };
 
         // Initialize on load
         window.onload = () => {
