@@ -1,1168 +1,480 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Neon Labyrinth 3D</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #000;
-            font-family: 'Inter', sans-serif;
-            user-select: none;
-        }
-
-        #game-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-        }
-
-        #ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 10;
-            pointer-events: none; /* Let clicks pass through to canvas when playing */
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .interactive-ui {
-            pointer-events: auto; /* Re-enable pointer events for menus */
-        }
-
-        #crosshair {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 20px;
-            height: 20px;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            display: none;
-        }
-
-        #crosshair::before, #crosshair::after {
-            content: '';
-            position: absolute;
-            background: rgba(0, 255, 255, 0.8);
-            box-shadow: 0 0 5px cyan;
-        }
-        
-        #crosshair::before { top: 9px; left: 0; width: 20px; height: 2px; }
-        #crosshair::after { top: 0; left: 9px; width: 2px; height: 20px; }
-
-        .glass-panel {
-            background: rgba(10, 10, 20, 0.8);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(0, 255, 255, 0.3);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
-        }
-
-        .neon-text {
-            text-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
-        }
-
-        .neon-btn {
-            transition: all 0.3s ease;
-            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
-        }
-        .neon-btn:hover {
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6), inset 0 0 10px rgba(0,255,255,0.4);
-            transform: translateY(-2px);
-        }
-
-        /* Damage overlay effect */
-        #damage-overlay {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(circle, transparent 50%, rgba(255, 0, 0, 0.4) 100%);
-            opacity: 0;
-            transition: opacity 0.1s;
-            pointer-events: none;
-            z-index: 5;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>USB Stick Vault</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#14171c;--mut:#6a7280;--line:#e2e5ea;--acc:#2f5bea;--acc-ink:#fff;--bad:#c62828;--ok:#1b7f43;--soft:#eef1f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1216;--panel:#171b21;--ink:#e8ebf0;--mut:#8b94a3;--line:#262c35;--acc:#6b8cff;--acc-ink:#0b0e14;--bad:#ff6b6b;--ok:#4cd08a;--soft:#1e242c}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px;margin-right:auto}
+.brand span{color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:560px;margin:40px auto}
+.card h1{margin:0 0 6px;font-size:22px}
+.card p{color:var(--mut);margin:8px 0}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.bad{color:var(--bad);border-color:var(--bad)}
+.btn.big{padding:12px 18px;font-size:16px;width:100%;margin-top:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.mini{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:3px 9px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+.mini:hover{background:var(--soft)}
+.inp,textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:90px;resize:vertical}
+.lbl{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);margin:14px 0 4px}
+.status{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--soft)}
+.status.error{color:var(--bad);border:1px solid var(--bad)}
+.status.ok{color:var(--ok);border:1px solid var(--ok)}
+.status.busy::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--acc);animation:p 1s infinite}
+@keyframes p{50%{opacity:.2}}
+.small{font-size:13px;color:var(--mut)}
+.warn{font-size:13px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--soft);margin:12px 0}
+.linkbtn{background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.list{display:flex;flex-direction:column;gap:4px;margin-top:12px;max-height:60vh;overflow:auto}
+.item{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:var(--soft)}
+.item.sel{border-color:var(--acc);background:var(--soft)}
+.badge{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-size:14px}
+.item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .s{font-size:12px;color:var(--mut)}
+.row{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .k{color:var(--mut);font-size:13px}
+.row .v{word-break:break-all}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.acts{display:flex;gap:6px}
+.notes{white-space:pre-wrap;margin-top:6px;padding:10px;background:var(--bg);border-radius:8px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.hd h2{margin:0;font-size:20px;flex:1}
+.frow{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px}
+.fopts{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.fopts label{display:flex;gap:4px;align-items:center}
+.bar{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:10}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.modal h3{margin:14px 0 6px}
+.modal h3:first-child{margin-top:0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.on{opacity:1}
+.empty{color:var(--mut);text-align:center;padding:60px 0}
+.steps{color:var(--mut);font-size:14px;padding-left:20px;margin:8px 0}
+</style>
 </head>
-<body class="text-white">
-
-    <!-- WebGL Canvas Container -->
-    <div id="game-container"></div>
-    <div id="damage-overlay"></div>
-
-    <!-- UI Overlay Layer -->
-    <div id="ui-layer">
-        
-        <!-- Crosshair -->
-        <div id="crosshair"></div>
-
-        <!-- HUD (Heads Up Display) -->
-        <div id="hud" class="w-full p-6 flex justify-between items-start hidden">
-            <div class="flex flex-col gap-2 pointer-events-auto">
-                <div class="flex items-center gap-3 glass-panel px-4 py-2 rounded-lg">
-                    <span class="text-cyan-400 font-bold tracking-widest text-sm">HEALTH</span>
-                    <div class="w-32 md:w-48 h-3 bg-gray-800 rounded-full overflow-hidden border border-cyan-900">
-                        <div id="health-bar" class="h-full bg-cyan-400 w-full transition-all duration-200 shadow-[0_0_10px_cyan]"></div>
-                    </div>
-                    <span id="health-text" class="text-cyan-400 font-mono">100</span>
-                </div>
-                <div class="flex justify-between items-center gap-2">
-                    <div class="glass-panel px-4 py-2 rounded-lg text-yellow-400 font-bold neon-text w-max">
-                        CORES: <span id="score-text">0 / 5</span>
-                    </div>
-                    <!-- Mobile Pause Button -->
-                    <button id="btn-pause-mobile" class="md:hidden glass-panel px-4 py-2 rounded-lg text-cyan-400 font-bold border border-cyan-500 active:bg-cyan-900">|| PAUSE</button>
-                </div>
-            </div>
-            
-            <div class="glass-panel px-4 py-2 rounded-lg text-right hidden md:block">
-                <div class="text-xs text-gray-400 mb-1">CONTROLS</div>
-                <div class="text-sm font-mono text-cyan-200">WASD - Move</div>
-                <div class="text-sm font-mono text-cyan-200">SPACE - Jump</div>
-                <div class="text-sm font-mono text-cyan-200">CLICK - Shoot</div>
-            </div>
-        </div>
-
-        <!-- Main Menu Screen -->
-        <div id="main-menu" class="absolute inset-0 flex items-center justify-center interactive-ui bg-black/60 backdrop-blur-sm z-50">
-            <div class="glass-panel p-10 rounded-2xl flex flex-col items-center max-w-md w-full text-center">
-                <h1 class="text-5xl font-black text-cyan-400 neon-text mb-2 tracking-tighter">NEON<br>LABYRINTH</h1>
-                <p class="text-cyan-100/70 mb-8 mt-2 text-sm">Retrieve the 5 glowing data cores and survive the sentinel drones.</p>
-                
-                <button id="btn-start" class="neon-btn w-full py-4 rounded-xl border border-cyan-400 text-cyan-400 font-bold text-lg uppercase tracking-widest bg-cyan-950/30 hover:bg-cyan-900/50 hover:text-white">
-                    Initialize Link
-                </button>
-
-                <!-- Removed the 'hidden' class so it always appears -->
-                <button id="btn-install" class="neon-btn w-full mt-4 py-3 rounded-xl border border-pink-400 text-pink-400 font-bold text-sm uppercase tracking-widest bg-pink-950/30 hover:bg-pink-900/50 hover:text-white transition-opacity duration-500">
-                    Install as App
-                </button>
-            </div>
-        </div>
-
-        <!-- Status / Pause Screen -->
-        <div id="status-screen" class="absolute inset-0 flex items-center justify-center interactive-ui bg-black/80 backdrop-blur-md z-40 hidden">
-            <div class="glass-panel p-10 rounded-2xl flex flex-col items-center max-w-md w-full text-center">
-                <h1 id="status-title" class="text-5xl font-black text-cyan-400 neon-text mb-4 tracking-tighter">SYSTEM PAUSED</h1>
-                <p id="status-desc" class="text-cyan-100/70 mb-8 mt-2 text-sm">Press Reboot to resume connection.</p>
-                
-                <button id="btn-restart" class="neon-btn w-full py-4 rounded-xl border border-cyan-400 text-cyan-400 font-bold text-lg uppercase tracking-widest bg-cyan-950/30 hover:bg-cyan-900/50 hover:text-white">
-                    Reboot System
-                </button>
-            </div>
-        </div>
-
-        <!-- Mobile/Touch Controls -->
-        <div id="mobile-controls" class="absolute bottom-8 left-0 w-full px-4 sm:px-8 flex justify-between items-end z-20 pointer-events-none hidden interactive-ui">
-            <!-- D-Pad -->
-            <div class="grid grid-cols-3 gap-2 pointer-events-auto">
-                <div></div>
-                <button id="btn-up" class="w-14 h-14 glass-panel rounded-lg text-cyan-400 font-bold bg-cyan-950/40 active:bg-cyan-400 active:text-black touch-none">W</button>
-                <div></div>
-                <button id="btn-left" class="w-14 h-14 glass-panel rounded-lg text-cyan-400 font-bold bg-cyan-950/40 active:bg-cyan-400 active:text-black touch-none">A</button>
-                <button id="btn-down" class="w-14 h-14 glass-panel rounded-lg text-cyan-400 font-bold bg-cyan-950/40 active:bg-cyan-400 active:text-black touch-none">S</button>
-                <button id="btn-right" class="w-14 h-14 glass-panel rounded-lg text-cyan-400 font-bold bg-cyan-950/40 active:bg-cyan-400 active:text-black touch-none">D</button>
-            </div>
-            <!-- Actions -->
-            <div class="flex gap-4 pointer-events-auto">
-                <button id="btn-jump" class="w-14 h-14 glass-panel rounded-full text-cyan-400 font-bold bg-cyan-950/40 active:bg-cyan-400 active:text-black touch-none">JMP</button>
-                <button id="btn-shoot" class="w-16 h-16 glass-panel rounded-full text-red-400 font-bold border-red-400 active:bg-red-500 active:text-white border-2 bg-red-950/40 touch-none">FIRE</button>
-            </div>
-        </div>
-        
-    </div>
-
-    <!-- Load Three.js from CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    
-    <script>
-        // --- GAME CONFIGURATION & STATE ---
-        const CONFIG = {
-            gravity: 25,
-            playerSpeed: 40,
-            jumpForce: 15,
-            mouseSensitivity: 0.002,
-            wallSize: 10,
-            playerHeight: 4,
-            playerRadius: 1.5,
-            maxHealth: 100,
-            totalCores: 5
-        };
-
-        const STATE = {
-            isRunning: false,
-            health: CONFIG.maxHealth,
-            cores: 0,
-            velocity: new THREE.Vector3(),
-            direction: new THREE.Vector3(),
-            moveForward: false,
-            moveBackward: false,
-            moveLeft: false,
-            moveRight: false,
-            canJump: false,
-            yaw: 0,
-            pitch: 0,
-            lastTime: performance.now()
-        };
-
-        // --- GLOBAL THREE.JS VARIABLES ---
-        let scene, camera, renderer;
-        let worldGroup, entitiesGroup;
-        let projectiles = [];
-        let enemies = [];
-        let collectibles = [];
-        let particles = [];
-        let mapData = []; // To store collision data
-
-        // DOM Elements
-        const uiMainMenu = document.getElementById('main-menu');
-        const uiStatusScreen = document.getElementById('status-screen');
-        const uiHud = document.getElementById('hud');
-        const uiCrosshair = document.getElementById('crosshair');
-        const healthBar = document.getElementById('health-bar');
-        const healthText = document.getElementById('health-text');
-        const scoreText = document.getElementById('score-text');
-        const statusTitle = document.getElementById('status-title');
-        const statusDesc = document.getElementById('status-desc');
-        const btnRestart = document.getElementById('btn-restart');
-        const btnInstall = document.getElementById('btn-install');
-        const damageOverlay = document.getElementById('damage-overlay');
-
-        // --- PWA SETUP (Single File App Installation) ---
-        let deferredPrompt;
-
-        function initPWA() {
-            // 1. Dynamically Create Web App Manifest
-            // Create a simple SVG icon for the app
-            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#020205"/><rect x="25" y="25" width="50" height="50" fill="none" stroke="#00ffff" stroke-width="5"/><circle cx="50" cy="50" r="10" fill="#ffaa00"/></svg>`;
-            const iconBase64 = 'data:image/svg+xml;base64,' + btoa(iconSvg);
-            
-            const manifest = {
-                name: "Neon Labyrinth 3D",
-                short_name: "NeonLab",
-                start_url: window.location.href.split('?')[0], // Clean URL
-                display: "standalone",
-                background_color: "#020205",
-                theme_color: "#00ffff",
-                icons: [{ src: iconBase64, sizes: "192x192", type: "image/svg+xml" }]
-            };
-            
-            // Inject manifest into the DOM
-            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-            const manifestUrl = URL.createObjectURL(manifestBlob);
-            const link = document.createElement('link');
-            link.rel = 'manifest';
-            link.href = manifestUrl;
-            document.head.appendChild(link);
-
-            // 2. Register an in-memory Service Worker (required for PWA installability)
-            if ('serviceWorker' in navigator) {
-                const swCode = `
-                    self.addEventListener('install', e => self.skipWaiting());
-                    self.addEventListener('activate', e => self.clients.claim());
-                    self.addEventListener('fetch', e => {
-                        // Pass-through fetch. Caching logic would go here for offline support.
-                        e.respondWith(fetch(e.request).catch(() => new Response("Network error.")));
-                    });
-                `;
-                const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                const swUrl = URL.createObjectURL(swBlob);
-                
-                navigator.serviceWorker.register(swUrl).catch(err => console.log('SW Reg failed:', err));
-            }
-
-            // 3. Listen for the browser's install prompt event
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault(); // Prevent default browser prompt
-                deferredPrompt = e;
-            });
-
-            // Handle install button click
-            btnInstall.addEventListener('click', async () => {
-                // Check if user is opening from a local downloaded file
-                if (window.location.protocol === 'file:') {
-                    alert("INSTALL BLOCKED: Chrome does not allow installing apps directly from downloaded files (file://). The game must be hosted on a secure website (https://) to be installed.\n\nYou can still play the game right here by clicking 'INITIALIZE LINK'!");
-                    return;
-                }
-
-                if (deferredPrompt) {
-                    deferredPrompt.prompt();
-                    const { outcome } = await deferredPrompt.userChoice;
-                    if (outcome === 'accepted') {
-                        btnInstall.style.display = 'none';
-                    }
-                    deferredPrompt = null;
-                } else {
-                    alert("App installation is either already complete or not supported in this browser window. Look for the install icon in your URL address bar instead!");
-                }
-            });
-        }
-
-        // --- MAP DEFINITION ---
-        // 1 = Wall, 0 = Empty floor, C = Core, E = Enemy
-        const levelMap = [
-            "11111111111111111111",
-            "10001000C00010000001",
-            "10101011111010111101",
-            "101000000010001C0101",
-            "10111111101111100101",
-            "1000000E100000000101",
-            "11111110101111111101",
-            "1C000010101000000001",
-            "10111010101011111111",
-            "101E100010001C000E01",
-            "10101111111110111101",
-            "10000000000000000001",
-            "11111111111111111111"
-        ];
-        const MAP_WIDTH = levelMap[0].length;
-        const MAP_HEIGHT = levelMap.length;
-
-        // --- INITIALIZATION ---
-        function initEngine() {
-            // 1. Setup Scene
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x020205);
-            scene.fog = new THREE.FogExp2(0x020205, 0.02); // Add mysterious fog
-
-            // 2. Setup Camera
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            // Camera acts as the player head
-            
-            // 3. Setup Renderer
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            document.getElementById('game-container').appendChild(renderer.domElement);
-
-            // 4. Groups for organization
-            worldGroup = new THREE.Group();
-            entitiesGroup = new THREE.Group();
-            scene.add(worldGroup);
-            scene.add(entitiesGroup);
-
-            // 5. Lighting
-            const ambientLight = new THREE.AmbientLight(0x101020, 0.5);
-            scene.add(ambientLight);
-
-            const dirLight = new THREE.DirectionalLight(0x203050, 0.8);
-            dirLight.position.set(50, 100, 50);
-            dirLight.castShadow = true;
-            dirLight.shadow.mapSize.width = 2048;
-            dirLight.shadow.mapSize.height = 2048;
-            dirLight.shadow.camera.near = 0.5;
-            dirLight.shadow.camera.far = 300;
-            const d = 100;
-            dirLight.shadow.camera.left = -d;
-            dirLight.shadow.camera.right = d;
-            dirLight.shadow.camera.top = d;
-            dirLight.shadow.camera.bottom = -d;
-            scene.add(dirLight);
-
-            // Event Listeners for window resize
-            window.addEventListener('resize', onWindowResize, false);
-        }
-
-        // --- MATERIALS & TEXTURES ---
-        function createGridTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 256;
-            canvas.height = 256;
-            const ctx = canvas.getContext('2d');
-            
-            ctx.fillStyle = '#050508';
-            ctx.fillRect(0, 0, 256, 256);
-            
-            ctx.strokeStyle = '#00ffff';
-            ctx.lineWidth = 2;
-            ctx.globalAlpha = 0.3;
-            
-            ctx.beginPath();
-            ctx.moveTo(0, 0); ctx.lineTo(256, 0);
-            ctx.moveTo(0, 0); ctx.lineTo(0, 256);
-            ctx.stroke();
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.wrapT = THREE.RepeatWrapping;
-            return tex;
-        }
-
-        const materials = {
-            floor: new THREE.MeshStandardMaterial({ 
-                color: 0x111111, 
-                roughness: 0.1, 
-                metalness: 0.8,
-                map: createGridTexture()
-            }),
-            wallBase: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.7, metalness: 0.3 }),
-            wallEdge: new THREE.LineBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.5 }),
-            core: new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0xff6600, emissiveIntensity: 0.5, metalness: 1, roughness: 0.2 }),
-            enemy: new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xaa0000, emissiveIntensity: 0.8 }),
-            bulletPlayer: new THREE.MeshBasicMaterial({ color: 0x00ffff }),
-            bulletEnemy: new THREE.MeshBasicMaterial({ color: 0xff0055 })
-        };
-
-        // --- LEVEL GENERATION ---
-        function buildLevel() {
-            // Clear existing
-            while(worldGroup.children.length > 0){ 
-                worldGroup.remove(worldGroup.children[0]); 
-            }
-            while(entitiesGroup.children.length > 0){ 
-                entitiesGroup.remove(entitiesGroup.children[0]); 
-            }
-            enemies = [];
-            collectibles = [];
-            projectiles = [];
-            particles = [];
-            mapData = [];
-
-            const wSize = CONFIG.wallSize;
-            
-            // Build Floor
-            const floorGeo = new THREE.PlaneGeometry(MAP_WIDTH * wSize, MAP_HEIGHT * wSize);
-            materials.floor.map.repeat.set(MAP_WIDTH, MAP_HEIGHT);
-            const floor = new THREE.Mesh(floorGeo, materials.floor);
-            floor.rotation.x = -Math.PI / 2;
-            floor.receiveShadow = true;
-            worldGroup.add(floor);
-
-            // Parse Map
-            const wallGeo = new THREE.BoxGeometry(wSize, wSize * 2, wSize);
-            const edgesGeo = new THREE.EdgesGeometry(wallGeo);
-            
-            // Instanced mesh could be used here for performance, but for single file simplicity
-            // and allowing distinct hitboxes, we use standard meshes but merge visually if possible.
-            // Actually, individual meshes are fine for this scale.
-
-            for (let z = 0; z < MAP_HEIGHT; z++) {
-                mapData[z] = [];
-                for (let x = 0; x < MAP_WIDTH; x++) {
-                    const cell = levelMap[z][x];
-                    mapData[z][x] = (cell === '1') ? 1 : 0; // Collision matrix
-
-                    const posX = (x - MAP_WIDTH/2 + 0.5) * wSize;
-                    const posZ = (z - MAP_HEIGHT/2 + 0.5) * wSize;
-
-                    if (cell === '1') {
-                        // Create Wall block
-                        const wall = new THREE.Mesh(wallGeo, materials.wallBase);
-                        wall.position.set(posX, wSize, posZ);
-                        wall.castShadow = true;
-                        wall.receiveShadow = true;
-                        worldGroup.add(wall);
-
-                        // Add neon edge
-                        const edges = new THREE.LineSegments(edgesGeo, materials.wallEdge);
-                        wall.add(edges);
-                    } else if (cell === 'C') {
-                        createCollectible(posX, posZ);
-                    } else if (cell === 'E') {
-                        createEnemy(posX, posZ);
-                    }
-
-                    // Place player at the first empty spot found if not set
-                    if (cell === '0' && camera.position.y === 0) { // arbitrary uninitialized check
-                        camera.position.set(posX, CONFIG.playerHeight, posZ);
-                    }
-                }
-            }
-            
-            // Force player to specific start if needed, but let's find a guaranteed spot
-            resetPlayerPosition();
-        }
-
-        // --- ENTITY CREATION ---
-        function createCollectible(x, z) {
-            const geo = new THREE.OctahedronGeometry(1.5, 0);
-            const mesh = new THREE.Mesh(geo, materials.core);
-            mesh.position.set(x, 3, z);
-            mesh.castShadow = true;
-            
-            // Add point light to core
-            const light = new THREE.PointLight(0xffaa00, 1, 15);
-            mesh.add(light);
-
-            entitiesGroup.add(mesh);
-            collectibles.push({ mesh: mesh, active: true, startY: 3, time: Math.random() * 100 });
-        }
-
-        function createEnemy(x, z) {
-            const geo = new THREE.BoxGeometry(3, 3, 3);
-            const mesh = new THREE.Mesh(geo, materials.enemy);
-            mesh.position.set(x, 4, z);
-            mesh.castShadow = true;
-            
-            // Add eye/light indicator
-            const eyeLight = new THREE.PointLight(0xff0000, 1.5, 20);
-            mesh.add(eyeLight);
-
-            entitiesGroup.add(mesh);
-            enemies.push({ 
-                mesh: mesh, 
-                health: 30, 
-                active: true,
-                state: 'patrol', // patrol, chase, attack
-                lastFire: 0,
-                basePos: new THREE.Vector3(x, 4, z),
-                patrolAngle: Math.random() * Math.PI * 2
-            });
-        }
-
-        function spawnExplosion(pos, color) {
-            const particleCount = 15;
-            const geo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
-            const mat = new THREE.MeshBasicMaterial({ color: color });
-            
-            for(let i=0; i<particleCount; i++) {
-                const mesh = new THREE.Mesh(geo, mat);
-                mesh.position.copy(pos);
-                
-                // Random velocity
-                const vel = new THREE.Vector3(
-                    (Math.random() - 0.5) * 20,
-                    (Math.random() - 0.5) * 20 + 10,
-                    (Math.random() - 0.5) * 20
-                );
-                
-                entitiesGroup.add(mesh);
-                particles.push({ mesh: mesh, vel: vel, life: 1.0 });
-            }
-        }
-
-        // --- INPUT & CONTROLS ---
-        function setupControls() {
-            const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-
-            // Show mobile controls on touch devices
-            if (isTouch) {
-                document.getElementById('mobile-controls').classList.remove('hidden');
-                
-                // Touch Drag for camera (Look around)
-                let touchStartX, touchStartY;
-                const gameContainer = document.getElementById('game-container');
-                
-                gameContainer.addEventListener('touchstart', (e) => {
-                    if(!STATE.isRunning) return;
-                    touchStartX = e.touches[0].pageX;
-                    touchStartY = e.touches[0].pageY;
-                }, {passive: false});
-
-                gameContainer.addEventListener('touchmove', (e) => {
-                    if (!STATE.isRunning) return;
-                    e.preventDefault(); // Prevent scrolling
-                    const dx = e.touches[0].pageX - touchStartX;
-                    const dy = e.touches[0].pageY - touchStartY;
-                    touchStartX = e.touches[0].pageX;
-                    touchStartY = e.touches[0].pageY;
-                    
-                    STATE.yaw -= dx * 0.005;
-                    STATE.pitch -= dy * 0.005;
-                    STATE.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, STATE.pitch));
-                    camera.rotation.set(STATE.pitch, STATE.yaw, 0, 'YXZ');
-                }, {passive: false});
-
-                // Virtual Buttons Logic
-                const bindTouch = (id, stateKey, isAction = false) => {
-                    const btn = document.getElementById(id);
-                    btn.addEventListener('touchstart', (e) => {
-                        e.preventDefault();
-                        if (isAction && stateKey === 'canJump' && STATE.canJump) {
-                            STATE.velocity.y += CONFIG.jumpForce;
-                            STATE.canJump = false;
-                        } else if (isAction && stateKey === 'shoot') {
-                            playerShoot();
-                        } else {
-                            STATE[stateKey] = true;
-                        }
-                    }, {passive: false});
-                    btn.addEventListener('touchend', (e) => {
-                        e.preventDefault();
-                        if (!isAction) STATE[stateKey] = false;
-                    }, {passive: false});
-                };
-
-                bindTouch('btn-up', 'moveForward');
-                bindTouch('btn-down', 'moveBackward');
-                bindTouch('btn-left', 'moveLeft');
-                bindTouch('btn-right', 'moveRight');
-                bindTouch('btn-jump', 'canJump', true);
-                bindTouch('btn-shoot', 'shoot', true);
-
-                document.getElementById('btn-pause-mobile').addEventListener('touchstart', (e) => {
-                    e.preventDefault();
-                    pauseGame();
-                });
-            }
-
-            // Pointer Lock Setup
-            document.getElementById('btn-start').addEventListener('click', () => {
-                if (!isTouch) document.body.requestPointerLock();
-                else {
-                    if (!STATE.isRunning && STATE.health > 0) startGame();
-                    else if (STATE.health <= 0) { resetGame(); startGame(); }
-                }
-            });
-            btnRestart.addEventListener('click', () => {
-                if (!isTouch) document.body.requestPointerLock();
-                else {
-                    if (STATE.health <= 0) { resetGame(); startGame(); }
-                    else startGame();
-                }
-            });
-
-            document.addEventListener('pointerlockchange', () => {
-                if (document.pointerLockElement === document.body) {
-                    // Lock engaged -> Start/Resume Game
-                    if (!STATE.isRunning && STATE.health > 0) {
-                        startGame();
-                    } else if (STATE.health <= 0) {
-                        resetGame();
-                        startGame();
-                    }
-                } else {
-                    // Lock released -> Pause Game
-                    if(!isTouch) pauseGame();
-                }
-            });
-
-            // Keyboard Setup
-            document.addEventListener('keydown', (e) => {
-                if(!STATE.isRunning) return;
-                switch(e.code) {
-                    case 'KeyW': STATE.moveForward = true; break;
-                    case 'KeyA': STATE.moveLeft = true; break;
-                    case 'KeyS': STATE.moveBackward = true; break;
-                    case 'KeyD': STATE.moveRight = true; break;
-                    case 'Space': 
-                        if (STATE.canJump) {
-                            STATE.velocity.y += CONFIG.jumpForce;
-                            STATE.canJump = false;
-                        }
-                        break;
-                }
-            });
-
-            document.addEventListener('keyup', (e) => {
-                switch(e.code) {
-                    case 'KeyW': STATE.moveForward = false; break;
-                    case 'KeyA': STATE.moveLeft = false; break;
-                    case 'KeyS': STATE.moveBackward = false; break;
-                    case 'KeyD': STATE.moveRight = false; break;
-                }
-            });
-
-            // Mouse Look Setup (Custom FPS Camera rotation)
-            document.addEventListener('mousemove', (e) => {
-                if (!STATE.isRunning || document.pointerLockElement !== document.body) return;
-                
-                STATE.yaw -= e.movementX * CONFIG.mouseSensitivity;
-                STATE.pitch -= e.movementY * CONFIG.mouseSensitivity;
-                
-                // Clamp pitch to avoid looking backwards through legs
-                STATE.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, STATE.pitch));
-                
-                // Apply rotation to camera.
-                // Camera rotation order is important: YXZ
-                camera.rotation.set(STATE.pitch, STATE.yaw, 0, 'YXZ');
-            });
-
-            // Shooting
-            document.addEventListener('mousedown', (e) => {
-                if (!STATE.isRunning || e.button !== 0) return;
-                playerShoot();
-            });
-        }
-
-        // --- PHYSICS & COLLISION ---
-        function checkCollision(pos) {
-            const wSize = CONFIG.wallSize;
-            const r = CONFIG.playerRadius;
-            
-            // Grid coordinates
-            const gridX = Math.floor((pos.x + (MAP_WIDTH * wSize) / 2) / wSize);
-            const gridZ = Math.floor((pos.z + (MAP_HEIGHT * wSize) / 2) / wSize);
-
-            // Check surrounding cells
-            for (let z = -1; z <= 1; z++) {
-                for (let x = -1; x <= 1; x++) {
-                    const cx = gridX + x;
-                    const cz = gridZ + z;
-                    
-                    if (cz >= 0 && cz < MAP_HEIGHT && cx >= 0 && cx < MAP_WIDTH) {
-                        if (mapData[cz][cx] === 1) {
-                            // Wall AABB center
-                            const wx = (cx - MAP_WIDTH/2 + 0.5) * wSize;
-                            const wz = (cz - MAP_HEIGHT/2 + 0.5) * wSize;
-                            
-                            // AABB half sizes
-                            const halfW = wSize / 2;
-                            
-                            // Find closest point on AABB to player
-                            const closestX = Math.max(wx - halfW, Math.min(pos.x, wx + halfW));
-                            const closestZ = Math.max(wz - halfW, Math.min(pos.z, wz + halfW));
-                            
-                            // Distance between closest point and player center
-                            const dx = pos.x - closestX;
-                            const dz = pos.z - closestZ;
-                            const distSq = dx * dx + dz * dz;
-                            
-                            if (distSq < r * r && distSq > 0) {
-                                // Collision resolution
-                                const dist = Math.sqrt(distSq);
-                                const overlap = r - dist;
-                                
-                                // Push out
-                                const nx = dx / dist;
-                                const nz = dz / dist;
-                                
-                                pos.x += nx * overlap;
-                                pos.z += nz * overlap;
-                            }
-                        }
-                    }
-                }
-            }
-            return pos;
-        }
-
-        // --- COMBAT SYSTEM ---
-        function playerShoot() {
-            const geo = new THREE.SphereGeometry(0.3, 8, 8);
-            const mesh = new THREE.Mesh(geo, materials.bulletPlayer);
-            
-            // Start at camera position
-            mesh.position.copy(camera.position);
-            
-            // Offset slightly forward and down to look like it comes from a gun
-            const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-            mesh.position.addScaledVector(dir, 2);
-            mesh.position.y -= 0.5;
-
-            // Add light to bullet
-            const light = new THREE.PointLight(0x00ffff, 1, 10);
-            mesh.add(light);
-
-            entitiesGroup.add(mesh);
-            
-            projectiles.push({
-                mesh: mesh,
-                velocity: dir.multiplyScalar(100), // Speed
-                isEnemy: false,
-                life: 2.0 // Seconds
-            });
-
-            // Recoil effect (visual only)
-            camera.rotation.x += 0.05;
-            STATE.pitch += 0.05; 
-        }
-
-        function enemyShoot(enemy) {
-            const geo = new THREE.SphereGeometry(0.4, 8, 8);
-            const mesh = new THREE.Mesh(geo, materials.bulletEnemy);
-            
-            mesh.position.copy(enemy.mesh.position);
-            
-            // Direction towards player (target center mass)
-            const target = camera.position.clone();
-            target.y -= 1; // aim lower than eyes
-            const dir = target.sub(enemy.mesh.position).normalize();
-
-            // Add light to bullet
-            const light = new THREE.PointLight(0xff0055, 1, 10);
-            mesh.add(light);
-
-            entitiesGroup.add(mesh);
-            
-            projectiles.push({
-                mesh: mesh,
-                velocity: dir.multiplyScalar(40), // Slower than player bullet
-                isEnemy: true,
-                life: 3.0
-            });
-        }
-
-        // --- GAME LOGIC & STATE MANAGEMENT ---
-        function resetPlayerPosition() {
-            // Find start position (hardcoded roughly based on map, or scan for '0')
-            // Top left area
-            const wSize = CONFIG.wallSize;
-            const startX = (1 - MAP_WIDTH/2 + 0.5) * wSize;
-            const startZ = (1 - MAP_HEIGHT/2 + 0.5) * wSize;
-            
-            camera.position.set(startX, CONFIG.playerHeight, startZ);
-            STATE.yaw = -Math.PI/4;
-            STATE.pitch = 0;
-            camera.rotation.set(STATE.pitch, STATE.yaw, 0, 'YXZ');
-            STATE.velocity.set(0,0,0);
-        }
-
-        function resetGame() {
-            STATE.health = CONFIG.maxHealth;
-            STATE.cores = 0;
-            STATE.velocity.set(0,0,0);
-            STATE.moveForward = false; STATE.moveBackward = false;
-            STATE.moveLeft = false; STATE.moveRight = false;
-            
-            updateHUD();
-            buildLevel(); // Regenerate level to reset entities
-        }
-
-        function startGame() {
-            STATE.isRunning = true;
-            STATE.lastTime = performance.now();
-            
-            // Hide menus, show HUD
-            uiMainMenu.classList.add('hidden');
-            uiStatusScreen.classList.add('hidden');
-            uiMainMenu.classList.remove('interactive-ui');
-            uiStatusScreen.classList.remove('interactive-ui');
-            
-            uiHud.classList.remove('hidden');
-            uiCrosshair.style.display = 'block';
-            
-            gameLoop();
-        }
-
-        function pauseGame() {
-            STATE.isRunning = false;
-            
-            // Show pause menu if not dead
-            if (STATE.health > 0 && STATE.cores < CONFIG.totalCores) {
-                uiStatusScreen.classList.remove('hidden');
-                uiStatusScreen.classList.add('interactive-ui');
-                statusTitle.innerText = "SYSTEM PAUSED";
-                statusTitle.className = "text-5xl font-black text-cyan-400 neon-text mb-4 tracking-tighter";
-                statusDesc.innerText = "Press Reboot to resume connection.";
-                btnRestart.innerText = "Resume Link";
-                
-                // Styling btn back to cyan
-                btnRestart.className = "neon-btn w-full py-4 rounded-xl border border-cyan-400 text-cyan-400 font-bold text-lg uppercase tracking-widest bg-cyan-950/30 hover:bg-cyan-900/50 hover:text-white";
-                
-                uiHud.classList.add('hidden');
-                uiCrosshair.style.display = 'none';
-            }
-        }
-
-        function gameOver(win) {
-            STATE.isRunning = false;
-            document.exitPointerLock();
-            
-            uiHud.classList.add('hidden');
-            uiCrosshair.style.display = 'none';
-            
-            uiStatusScreen.classList.remove('hidden');
-            uiStatusScreen.classList.add('interactive-ui');
-            
-            if (win) {
-                statusTitle.innerText = "LINK SECURED";
-                statusTitle.className = "text-5xl font-black text-green-400 neon-text mb-4 tracking-tighter";
-                statusDesc.innerText = "All data cores retrieved. Mission accomplished.";
-                btnRestart.innerText = "Initialize New Link";
-                btnRestart.className = "neon-btn w-full py-4 rounded-xl border border-green-400 text-green-400 font-bold text-lg uppercase tracking-widest bg-green-950/30 hover:bg-green-900/50 hover:text-white hover:shadow-[0_0_15px_green]";
-            } else {
-                statusTitle.innerText = "LINK LOST";
-                statusTitle.className = "text-5xl font-black text-red-500 neon-text mb-4 tracking-tighter";
-                statusDesc.innerText = "Critical damage taken. System failure.";
-                btnRestart.innerText = "Reboot System";
-                btnRestart.className = "neon-btn w-full py-4 rounded-xl border border-red-500 text-red-500 font-bold text-lg uppercase tracking-widest bg-red-950/30 hover:bg-red-900/50 hover:text-white hover:border-red-400 hover:shadow-[0_0_15px_red]";
-            }
-        }
-
-        function takeDamage(amount) {
-            if(STATE.health <= 0) return;
-            STATE.health -= amount;
-            
-            // Visual feedback
-            damageOverlay.style.opacity = '1';
-            setTimeout(() => { damageOverlay.style.opacity = '0'; }, 150);
-            
-            updateHUD();
-            
-            if (STATE.health <= 0) {
-                gameOver(false);
-            }
-        }
-
-        function collectCore() {
-            STATE.cores++;
-            updateHUD();
-            if (STATE.cores >= CONFIG.totalCores) {
-                gameOver(true);
-            }
-        }
-
-        function updateHUD() {
-            healthBar.style.width = `${Math.max(0, STATE.health)}%`;
-            healthText.innerText = Math.max(0, Math.floor(STATE.health));
-            scoreText.innerText = `${STATE.cores} / ${CONFIG.totalCores}`;
-            
-            if(STATE.health < 30) {
-                healthBar.classList.replace('bg-cyan-400', 'bg-red-500');
-                healthBar.classList.replace('shadow-[0_0_10px_cyan]', 'shadow-[0_0_10px_red]');
-                healthText.classList.replace('text-cyan-400', 'text-red-500');
-            } else {
-                healthBar.classList.replace('bg-red-500', 'bg-cyan-400');
-                healthBar.classList.replace('shadow-[0_0_10px_red]', 'shadow-[0_0_10px_cyan]');
-                healthText.classList.replace('text-red-500', 'text-cyan-400');
-            }
-        }
-
-        // --- MAIN UPDATE LOOP ---
-        function gameLoop() {
-            if (!STATE.isRunning) return;
-            requestAnimationFrame(gameLoop);
-
-            const time = performance.now();
-            const delta = (time - STATE.lastTime) / 1000;
-            STATE.lastTime = time;
-
-            // Physics limitations (prevent huge jumps if tabbed out)
-            if (delta > 0.1) return;
-
-            // --- 1. Player Movement ---
-            // Apply Gravity
-            STATE.velocity.y -= CONFIG.gravity * delta;
-
-            // Determine Movement Direction based on camera yaw
-            STATE.direction.z = Number(STATE.moveForward) - Number(STATE.moveBackward);
-            STATE.direction.x = Number(STATE.moveRight) - Number(STATE.moveLeft);
-            STATE.direction.normalize(); // Ensure diagonal movement isn't faster
-
-            // Decelerate friction
-            STATE.velocity.x -= STATE.velocity.x * 10.0 * delta;
-            STATE.velocity.z -= STATE.velocity.z * 10.0 * delta;
-
-            // Accelerate
-            if (STATE.moveForward || STATE.moveBackward) STATE.velocity.z -= STATE.direction.z * CONFIG.playerSpeed * delta;
-            if (STATE.moveLeft || STATE.moveRight) STATE.velocity.x -= STATE.direction.x * CONFIG.playerSpeed * delta;
-
-            // Convert local velocity to global movement using yaw
-            const moveX = (STATE.velocity.x * Math.cos(STATE.yaw) + STATE.velocity.z * Math.sin(STATE.yaw)) * delta;
-            const moveZ = (STATE.velocity.z * Math.cos(STATE.yaw) - STATE.velocity.x * Math.sin(STATE.yaw)) * delta;
-
-            // Create tentative new position
-            let nextPos = camera.position.clone();
-            nextPos.x += moveX;
-            nextPos.z += moveZ;
-
-            // Collision Check (X & Z)
-            nextPos = checkCollision(nextPos);
-
-            // Apply valid horizontal position
-            camera.position.x = nextPos.x;
-            camera.position.z = nextPos.z;
-
-            // Apply vertical position and floor collision
-            camera.position.y += STATE.velocity.y * delta;
-            if (camera.position.y < CONFIG.playerHeight) {
-                STATE.velocity.y = 0;
-                camera.position.y = CONFIG.playerHeight;
-                STATE.canJump = true;
-            } else {
-                STATE.canJump = false; // Falling
-            }
-
-            // Head bobbing effect
-            if ((STATE.moveForward || STATE.moveBackward || STATE.moveLeft || STATE.moveRight) && STATE.canJump) {
-                const bob = Math.sin(time * 0.01) * 0.1;
-                camera.position.y += bob;
-            }
-
-            // --- 2. Update Collectibles ---
-            for (let i = collectibles.length - 1; i >= 0; i--) {
-                const c = collectibles[i];
-                if (!c.active) continue;
-
-                // Animation
-                c.time += delta * 2;
-                c.mesh.position.y = c.startY + Math.sin(c.time) * 0.5;
-                c.mesh.rotation.y += delta;
-                c.mesh.rotation.z += delta * 0.5;
-
-                // Check player collision
-                const distSq = c.mesh.position.distanceToSquared(camera.position);
-                if (distSq < 9) { // radius ~3
-                    c.active = false;
-                    entitiesGroup.remove(c.mesh);
-                    collectCore();
-                    
-                    // Visual pop
-                    spawnExplosion(c.mesh.position, 0xffaa00);
-                }
-            }
-
-            // --- 3. Update Enemies ---
-            for (let i = enemies.length - 1; i >= 0; i--) {
-                const e = enemies[i];
-                if (!e.active) continue;
-
-                // Distance to player
-                const distToPlayer = e.mesh.position.distanceTo(camera.position);
-
-                // Simple AI logic
-                if (distToPlayer < 40) {
-                    // Chase / Attack
-                    e.state = 'attack';
-                    e.mesh.lookAt(camera.position);
-                    
-                    // Move towards player slowly, hovering
-                    const dir = camera.position.clone().sub(e.mesh.position).normalize();
-                    dir.y = 0; // stay level
-                    
-                    // Maintain distance
-                    if (distToPlayer > 15) {
-                        e.mesh.position.addScaledVector(dir, 10 * delta);
-                    }
-
-                    // Hover animation
-                    e.mesh.position.y = 4 + Math.sin(time * 0.005 + i) * 1;
-
-                    // Shoot
-                    if (time - e.lastFire > 1500) { // Fire every 1.5s
-                        enemyShoot(e);
-                        e.lastFire = time;
-                    }
-                } else {
-                    // Patrol
-                    e.state = 'patrol';
-                    e.mesh.rotation.y += delta * 0.5;
-                    e.mesh.position.x = e.basePos.x + Math.sin(time * 0.001 + e.patrolAngle) * 5;
-                    e.mesh.position.z = e.basePos.z + Math.cos(time * 0.001 + e.patrolAngle) * 5;
-                    e.mesh.position.y = 4 + Math.sin(time * 0.002) * 1;
-                }
-            }
-
-            // --- 4. Update Projectiles ---
-            for (let i = projectiles.length - 1; i >= 0; i--) {
-                const p = projectiles[i];
-                p.life -= delta;
-                
-                if (p.life <= 0) {
-                    entitiesGroup.remove(p.mesh);
-                    projectiles.splice(i, 1);
-                    continue;
-                }
-
-                p.mesh.position.addScaledVector(p.velocity, delta);
-
-                // Collision with walls (simplified via map checking)
-                const wSize = CONFIG.wallSize;
-                const gridX = Math.floor((p.mesh.position.x + (MAP_WIDTH * wSize) / 2) / wSize);
-                const gridZ = Math.floor((p.mesh.position.z + (MAP_HEIGHT * wSize) / 2) / wSize);
-                
-                let hitWall = false;
-                if (gridZ >= 0 && gridZ < MAP_HEIGHT && gridX >= 0 && gridX < MAP_WIDTH) {
-                    if (mapData[gridZ][gridX] === 1 && p.mesh.position.y < wSize * 2) {
-                        hitWall = true;
-                    }
-                }
-
-                if (hitWall || p.mesh.position.y < 0) {
-                    spawnExplosion(p.mesh.position, p.isEnemy ? 0xff0055 : 0x00ffff);
-                    entitiesGroup.remove(p.mesh);
-                    projectiles.splice(i, 1);
-                    continue;
-                }
-
-                // Entity Collision
-                if (p.isEnemy) {
-                    // Check hit player
-                    if (p.mesh.position.distanceToSquared(camera.position) < 4) { // player rad approx 2
-                        takeDamage(15);
-                        spawnExplosion(p.mesh.position, 0xff0000);
-                        entitiesGroup.remove(p.mesh);
-                        projectiles.splice(i, 1);
-                    }
-                } else {
-                    // Check hit enemies
-                    let hitEnemy = false;
-                    for (let j = 0; j < enemies.length; j++) {
-                        const e = enemies[j];
-                        if (!e.active) continue;
-                        
-                        // Enemy AABB roughly 3x3x3 -> rad sq roughly 4.5
-                        if (p.mesh.position.distanceToSquared(e.mesh.position) < 9) {
-                            e.health -= 15;
-                            hitEnemy = true;
-                            
-                            // Flash effect
-                            e.mesh.material.emissiveIntensity = 2.0;
-                            setTimeout(() => { if(e.mesh) e.mesh.material.emissiveIntensity = 0.8; }, 100);
-
-                            if (e.health <= 0) {
-                                e.active = false;
-                                spawnExplosion(e.mesh.position, 0xff0000);
-                                entitiesGroup.remove(e.mesh);
-                            }
-                            break;
-                        }
-                    }
-
-                    if (hitEnemy) {
-                        entitiesGroup.remove(p.mesh);
-                        projectiles.splice(i, 1);
-                    }
-                }
-            }
-
-            // --- 5. Update Particles ---
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.life -= delta;
-                
-                if (p.life <= 0) {
-                    entitiesGroup.remove(p.mesh);
-                    particles.splice(i, 1);
-                    continue;
-                }
-
-                p.vel.y -= CONFIG.gravity * delta; // Gravity
-                p.mesh.position.addScaledVector(p.vel, delta);
-                p.mesh.scale.setScalar(p.life); // Shrink
-                
-                // Floor bounce
-                if (p.mesh.position.y < 0) {
-                    p.mesh.position.y = 0;
-                    p.vel.y *= -0.5;
-                }
-            }
-
-            // Render Scene
-            renderer.render(scene, camera);
-        }
-
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        // --- BOOTSTRAP ---
-        window.onload = function() {
-            initPWA();
-            initEngine();
-            buildLevel();
-            setupControls();
-            
-            // Do an initial render to show background behind menus
-            renderer.render(scene, camera);
-        };
-    </script>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+(() => {
+'use strict';
+
+// ---------- config ----------
+const APP = 'usb-stick-vault', FILE_V = 3;
+const IDLE_MS = 5 * 60 * 1000;   // auto-lock after 5 minutes without activity
+const CLIP_MS = 20 * 1000;       // clear clipboard 20s after copying
+const WATCH_MS = 1500;           // how often we check that the USB stick is still there
+const WATCH_FAILS = 3;           // lock only after this many failed checks in a row (avoids false locks)
+const FILE_TYPES = [{ description: 'USB Stick Vault file', accept: { 'application/octet-stream': ['.vault'] } }];
+
+const TYPES = {
+  login: { label: 'Login',       color: '#2f5bea', fields: [['Website', false], ['Username', false], ['Password', true]] },
+  card:  { label: 'Card',        color: '#c2410c', fields: [['Cardholder', false], ['Card number', true], ['Expiry', false], ['CVV', true], ['PIN', true]] },
+  wifi:  { label: 'Wi-Fi',       color: '#0f766e', fields: [['Network name', false], ['Password', true]] },
+  note:  { label: 'Secure note', color: '#7c3aed', fields: [] },
+  other: { label: 'Other',       color: '#475569', fields: [] },
+};
+
+// ---------- helpers ----------
+const enc = new TextEncoder(), dec = new TextDecoder();
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const b64 = {
+  enc(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const s = atob(str); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; },
+};
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) { if (kid == null || kid === false) continue; el.append(kid.nodeType ? kid : document.createTextNode(String(kid))); }
+  return el;
+}
+const uid = () => b64.enc(rand(9));
+const fmt = ts => new Date(ts).toLocaleString();
+function genPassword(len = 22) {
+  const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+?';
+  const max = Math.floor(256 / cs.length) * cs.length;
+  let out = '';
+  while (out.length < len) for (const x of rand(64)) if (x < max && out.length < len) out += cs[x % cs.length];
+  return out;
+}
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2500); }
+let clipT;
+async function copy(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(label + ' copied — clipboard clears in 20s');
+    clearTimeout(clipT);
+    clipT = setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), CLIP_MS);
+  } catch { toast('Copy failed'); }
+}
+
+// IndexedDB only remembers WHERE the vault file was last found (a file handle) so unlocking is one click.
+// The vault itself lives in the file on the USB stick, not in the browser.
+const idb = {
+  open: () => new Promise((res, rej) => { const r = indexedDB.open('usbstickvault3', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+  async del(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').delete(k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+};
+
+// ---------- state ----------
+let vault = null;     // decrypted { entries: [] }, only in memory while unlocked
+let session = null;   // { handle, key, secret, pw, pwSalt } while unlocked
+const ui = { sel: null, editing: false, isNew: false, draft: null, q: '', type: 'all', status: null, busy: false, reveal: new Set(), modal: null,
+  mode: 'unlock', hasLast: null, pending: null,
+  form: { pass: '', pass2: '', unlockPass: '', newPass: '', newPass2: '' } };
+
+// ---------- crypto + file ----------
+async function deriveKey(secretBytes, passphrase, pwSalt) {
+  let ikm = secretBytes;
+  if (passphrase) {
+    const pk = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: pwSalt, iterations: 600000 }, pk, 256));
+    ikm = new Uint8Array(secretBytes.length + bits.length); ikm.set(secretBytes); ikm.set(bits, secretBytes.length);
+  }
+  const base = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode('usbstickvault key v3') },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function seal() {
+  const iv = rand(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, session.key, enc.encode(JSON.stringify(vault)));
+  return JSON.stringify({ app: APP, v: FILE_V, secret: session.secret, pw: session.pw, pwSalt: session.pwSalt, iv: b64.enc(iv), ct: b64.enc(ct) });
+}
+async function ensureWrite(handle) {
+  const o = { mode: 'readwrite' };
+  if ((await handle.queryPermission(o)) === 'granted') return;
+  if ((await handle.requestPermission(o)) !== 'granted') throw new Error('Allow editing so changes can be saved to your USB stick.');
+}
+async function writeVerified(handle, text) {
+  const w = await handle.createWritable();
+  await w.write(text);
+  await w.close();
+  const back = await (await handle.getFile()).text();
+  if (back !== text) throw new Error('The save could not be verified on the USB stick. Try again.');
+}
+async function persist() {
+  await ensureWrite(session.handle);
+  await writeVerified(session.handle, await seal());
+}
+
+function errMsg(e) {
+  const n = e && e.name;
+  if (n === 'AbortError') return 'Cancelled.';
+  if (n === 'NotFoundError') return 'Can’t find the vault file. Is the USB stick plugged in?';
+  if (n === 'NotReadableError') return 'Couldn’t read the USB stick. Unplug it, plug it back in and try again.';
+  if (n === 'NoModificationAllowedError') return 'The USB stick is read-only or busy. Try again.';
+  if (n === 'NotAllowedError') return 'The browser was not allowed to access the vault file.';
+  if (n === 'SecurityError') return 'The browser needs a fresh click. Press “Browse for vault file…”.';
+  return (e && e.message) || String(e);
+}
+
+// ---------- vault actions ----------
+async function createVault() {
+  const f = ui.form;
+  if (f.pass !== f.pass2) throw new Error('The two passphrases do not match.');
+  setStatus('In the Save dialog, choose your USB stick and save the vault file there…', 'busy');
+  const handle = await window.showSaveFilePicker({ suggestedName: 'usbvault.vault', types: FILE_TYPES });
+  const existing = await handle.getFile();
+  if (existing.size > 0) throw new Error('That file already exists, so nothing was changed. To open an existing vault, go back and use “Open vault from USB stick”. To make a new one, pick a new file name.');
+  setStatus('Creating your encrypted vault…', 'busy');
+  const secret = rand(32), pw = !!f.pass, pwSalt = pw ? rand(16) : null;
+  const key = await deriveKey(secret, f.pass, pwSalt);
+  session = { handle, key, secret: b64.enc(secret), pw, pwSalt: pwSalt ? b64.enc(pwSalt) : null };
+  vault = { entries: [] };
+  try { await persist(); }
+  catch (e) { session = null; vault = null; throw e; }
+  await idb.set('last', handle).catch(() => {});
+  ui.hasLast = true; ui.mode = 'unlock'; f.pass = f.pass2 = '';
+  startWatch();
+}
+async function openVault(handle) {
+  const text = await (await handle.getFile()).text();
+  let o;
+  try { o = JSON.parse(text); } catch { o = null; }
+  if (!o || o.app !== APP || o.v !== FILE_V || !o.secret || !o.iv || !o.ct) throw new Error('That is not a USB Stick Vault file (usbvault.vault).');
+  if (o.pw && !ui.form.unlockPass) { ui.pending = handle; throw new Error('Enter your passphrase, then press Unlock.'); }
+  setStatus('Unlocking…', 'busy');
+  const key = await deriveKey(b64.dec(o.secret), o.pw ? ui.form.unlockPass : '', o.pwSalt ? b64.dec(o.pwSalt) : null);
+  let pt;
+  try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.dec(o.iv) }, key, b64.dec(o.ct)); }
+  catch { if (o.pw) ui.pending = handle; throw new Error(o.pw ? 'Wrong passphrase.' : 'This vault file could not be opened.'); }
+  vault = JSON.parse(dec.decode(pt));
+  session = { handle, key, secret: o.secret, pw: !!o.pw, pwSalt: o.pwSalt || null };
+  ui.pending = null; ui.form.unlockPass = '';
+  await idb.set('last', handle).catch(() => {});
+  ui.hasLast = true;
+  startWatch();
+}
+async function unlockAction(browse) {
+  let handle = ui.pending || null;
+  if (!handle && !browse) {
+    try {
+      const last = await idb.get('last');
+      if (last && (await last.requestPermission({ mode: 'readwrite' })) === 'granted') { await last.getFile(); handle = last; }
+    } catch { handle = null; }
+  }
+  if (!handle) {
+    setStatus('Pick usbvault.vault on your USB stick…', 'busy');
+    [handle] = await window.showOpenFilePicker({ types: FILE_TYPES, multiple: false });
+  }
+  await openVault(handle);
+}
+async function saveCopy() {
+  const handle = await window.showSaveFilePicker({ suggestedName: 'usbvault-copy.vault', types: FILE_TYPES });
+  if (await handle.isSameEntry(session.handle)) throw new Error('Choose a different place than your main vault file.');
+  await writeVerified(handle, await seal());
+}
+async function changePassphrase() {
+  const f = ui.form;
+  if (f.newPass !== f.newPass2) throw new Error('The two passphrases do not match.');
+  const old = { key: session.key, pw: session.pw, pwSalt: session.pwSalt };
+  const pw = !!f.newPass, salt = pw ? rand(16) : null;
+  session.key = await deriveKey(b64.dec(session.secret), f.newPass, salt);
+  session.pw = pw; session.pwSalt = salt ? b64.enc(salt) : null;
+  try { await persist(); } catch (e) { Object.assign(session, old); throw e; }
+  f.newPass = f.newPass2 = '';
+}
+
+let watchT, watching = false, failCount = 0;
+function startWatch() {
+  stopWatch(); failCount = 0;
+  watchT = setInterval(async () => {
+    if (!vault || !session || watching) return;
+    watching = true;
+    try { const file = await session.handle.getFile(); await file.slice(0, 1).arrayBuffer(); failCount = 0; }
+    catch (e) { failCount++; if (failCount >= WATCH_FAILS) lock('USB stick not found, so the vault was locked (' + ((e && e.name) || 'error') + ').'); }
+    finally { watching = false; }
+  }, WATCH_MS);
+}
+function stopWatch() { clearInterval(watchT); }
+function lock(msg) {
+  vault = null; session = null; stopWatch();
+  Object.assign(ui, { sel: null, editing: false, isNew: false, draft: null, q: '', type: 'all', modal: null, pending: null, mode: 'unlock' });
+  ui.reveal.clear(); ui.form.unlockPass = '';
+  ui.status = msg ? { text: msg, kind: 'info' } : null;
+  render();
+}
+let idleT;
+function bump() { clearTimeout(idleT); if (vault) idleT = setTimeout(() => lock('Locked after inactivity.'), IDLE_MS); }
+['mousemove', 'keydown', 'click', 'touchstart'].forEach(ev => addEventListener(ev, bump, { passive: true }));
+
+// ---------- UI plumbing ----------
+function setStatus(text, kind) { ui.status = text ? { text, kind } : null; render(); }
+async function run(fn) {
+  ui.busy = true; render();
+  try { await fn(); ui.status = ui.status && ui.status.kind === 'ok' ? ui.status : null; }
+  catch (e) { ui.status = { text: errMsg(e), kind: 'error' }; }
+  finally { ui.busy = false; bump(); render(); }
+}
+const statusEl = () => ui.status ? h('div', { class: 'status ' + (ui.status.kind || '') }, ui.status.text) : null;
+const bind = (obj, key, props) => Object.assign({ value: obj[key], oninput: e => { obj[key] = e.target.value; } }, props);
+
+// ---------- screens ----------
+function setupScreen() {
+  const f = ui.form;
+  return h('div', { class: 'card' },
+    h('h1', null, 'Create your vault'),
+    h('p', null, 'You only do this once. Your encrypted vault and its key are saved together in one file on your USB stick. After this, you just plug the stick in and unlock.'),
+    h('ol', { class: 'steps' },
+      h('li', null, 'Plug in your USB stick.'),
+      h('li', null, 'Optionally set a passphrase below.'),
+      h('li', null, 'Click the button. In the Save dialog, choose the USB stick and save “usbvault.vault” there.')),
+    h('label', { class: 'lbl' }, 'Passphrase (optional, strongly recommended)'),
+    h('input', bind(f, 'pass', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'Needed together with the stick' })),
+    h('input', bind(f, 'pass2', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'Repeat passphrase', style: 'margin-top:8px' })),
+    h('div', { class: 'warn' }, 'Without a passphrase, anyone who gets your stick can open the vault. With one, a lost stick is not enough. If you set a passphrase and forget it, nobody can recover the vault, so write it down somewhere safe.'),
+    h('button', { class: 'btn pri big', disabled: ui.busy, onclick: () => run(createVault) }, 'Create vault and save to USB stick'),
+    statusEl(),
+    h('p', { class: 'small', style: 'margin-top:16px' }, h('button', { class: 'linkbtn', onclick: () => { ui.mode = 'unlock'; ui.status = null; render(); } }, '← Back')));
+}
+function lockedScreen() {
+  const first = ui.hasLast === false;
+  const go = browse => run(() => unlockAction(browse));
+  return h('div', { class: 'card' },
+    h('h1', null, first ? 'Welcome' : 'Vault locked'),
+    h('p', null, first ? 'Create your vault once, on your USB stick. After that, just plug the stick in and unlock.' : 'Plug in your USB stick and unlock.'),
+    first ? h('button', { class: 'btn pri big', disabled: ui.busy, onclick: () => { ui.mode = 'create'; ui.status = null; render(); } }, 'Create my vault (first time only)') : null,
+    !first || ui.pending ? h('div', null, h('label', { class: 'lbl' }, 'Passphrase (only if you set one)'),
+      h('input', bind(ui.form, 'unlockPass', { class: 'inp', type: 'password', autocomplete: 'current-password', onkeydown: e => { if (e.key === 'Enter' && !ui.busy) go(false); } }))) : null,
+    h('button', { class: 'btn big' + (first ? '' : ' pri'), disabled: ui.busy, onclick: () => go(first && !ui.pending) },
+      first ? 'Open vault from USB stick' : 'Unlock with USB stick'),
+    !first ? h('div', { class: 'small', style: 'margin-top:10px' }, h('button', { class: 'linkbtn', disabled: ui.busy, onclick: () => { ui.pending = null; go(true); } }, 'Browse for vault file…'), ' (if the stick is on a different drive or the quick unlock fails)') : null,
+    statusEl(),
+    ui.hasLast ? h('p', { class: 'small', style: 'margin-top:16px' }, h('button', { class: 'linkbtn', onclick: async () => {
+      if (!confirm('Forget this USB stick on this computer? Your vault file on the stick is NOT deleted; you can open it again with “Open vault from USB stick”.')) return;
+      await idb.del('last').catch(() => {}); ui.hasLast = false; ui.pending = null; render();
+    } }, 'Forget this stick on this computer')) : null);
+}
+
+function matches(e) {
+  if (ui.type !== 'all' && e.type !== ui.type) return false;
+  const q = ui.q.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [e.title, e.notes, ...e.fields.map(f => f.label), ...e.fields.filter(f => !f.secret).map(f => f.value)].join(' ').toLowerCase();
+  return hay.includes(q);
+}
+function vaultScreen() {
+  const list = vault.entries.filter(matches).sort((a, b) => a.title.localeCompare(b.title));
+  const side = h('div', { class: 'panel' },
+    h('div', { style: 'display:flex;gap:8px' },
+      h('input', { class: 'inp', placeholder: 'Search…', value: ui.q, oninput: e => { ui.q = e.target.value; renderList(); } }),
+      h('button', { class: 'btn pri', onclick: () => newEntry('login') }, '+ New')),
+    h('select', { style: 'margin-top:8px', onchange: e => { ui.type = e.target.value; render(); } },
+      h('option', { value: 'all' }, 'All types'),
+      Object.entries(TYPES).map(([k, t]) => h('option', { value: k, selected: ui.type === k }, t.label))),
+    h('div', { class: 'list', id: 'list' }, listItems(list)),
+    h('div', { class: 'small', style: 'margin-top:10px' }, vault.entries.length + ' item' + (vault.entries.length === 1 ? '' : 's')));
+  const e = vault.entries.find(x => x.id === ui.sel);
+  let detail;
+  if (ui.editing) detail = editor();
+  else if (e) detail = viewer(e);
+  else detail = h('div', { class: 'panel empty' }, vault.entries.length ? 'Select an item' : 'Your vault is empty. Click “+ New” to add your first item.');
+  return h('div', { class: 'grid' }, side, detail);
+}
+function listItems(list) {
+  if (!list.length) return [h('div', { class: 'small', style: 'padding:8px' }, 'No matches')];
+  return list.map(e => h('div', { class: 'item' + (e.id === ui.sel && !ui.isNew ? ' sel' : ''), onclick: () => { ui.sel = e.id; ui.editing = false; ui.reveal.clear(); render(); } },
+    h('div', { class: 'badge', style: 'background:' + TYPES[e.type].color }, (e.title[0] || '?').toUpperCase()),
+    h('div', null, h('div', { class: 't' }, e.title || '(untitled)'), h('div', { class: 's' }, TYPES[e.type].label))));
+}
+function renderList() { const l = document.getElementById('list'); if (!l) return; l.replaceChildren(...listItems(vault.entries.filter(matches).sort((a, b) => a.title.localeCompare(b.title)))); }
+
+function newEntry(type) {
+  ui.sel = null; ui.isNew = true; ui.editing = true;
+  ui.draft = { id: uid(), type, title: '', fields: TYPES[type].fields.map(([label, secret]) => ({ label, value: '', secret })), notes: '', created: Date.now(), updated: Date.now() };
+  render();
+}
+function viewer(e) {
+  const rows = e.fields.map((f, i) => {
+    const key = e.id + ':' + i, shown = !f.secret || ui.reveal.has(key);
+    return h('div', { class: 'row' },
+      h('div', { class: 'k' }, f.label || '(unnamed)'),
+      h('div', { class: 'v' + (f.secret ? ' mono' : '') }, shown ? (f.value || '—') : '••••••••••'),
+      h('div', { class: 'acts' },
+        f.secret ? h('button', { class: 'mini', onclick: () => { shown ? ui.reveal.delete(key) : ui.reveal.add(key); render(); } }, shown ? 'Hide' : 'Show') : null,
+        f.value ? h('button', { class: 'mini', onclick: () => copy(f.value, f.label || 'Value') }, 'Copy') : null));
+  });
+  return h('div', { class: 'panel' },
+    h('div', { class: 'hd' },
+      h('div', { class: 'badge', style: 'background:' + TYPES[e.type].color }, (e.title[0] || '?').toUpperCase()),
+      h('h2', null, e.title || '(untitled)'),
+      h('button', { class: 'btn', onclick: () => { ui.editing = true; ui.isNew = false; ui.draft = JSON.parse(JSON.stringify(e)); render(); } }, 'Edit')),
+    h('div', { class: 'small' }, TYPES[e.type].label),
+    rows,
+    e.notes ? h('div', null, h('label', { class: 'lbl' }, 'Notes'), h('div', { class: 'notes' }, e.notes)) : null,
+    h('div', { class: 'small', style: 'margin-top:16px' }, 'Created ' + fmt(e.created) + ' · Updated ' + fmt(e.updated)),
+    h('div', { class: 'bar' }, h('button', { class: 'btn bad', onclick: () => run(async () => {
+      if (!confirm('Delete “' + (e.title || 'untitled') + '”? This cannot be undone.')) return;
+      const before = vault.entries;
+      vault.entries = vault.entries.filter(x => x.id !== e.id);
+      try { await persist(); } catch (err) { vault.entries = before; throw err; }
+      ui.sel = null; toast('Deleted');
+    }) }, 'Delete')),
+    statusEl());
+}
+function editor() {
+  const d = ui.draft;
+  const fieldRows = d.fields.map((f, i) => h('div', { class: 'frow' },
+    h('input', { class: 'inp', placeholder: 'Label', value: f.label, oninput: e => f.label = e.target.value }),
+    h('input', { class: 'inp' + (f.secret ? ' mono' : ''), type: f.secret && !f._show ? 'password' : 'text', placeholder: 'Value', autocomplete: 'off', value: f.value, oninput: e => f.value = e.target.value }),
+    h('div', { class: 'fopts' },
+      h('label', null, h('input', { type: 'checkbox', checked: f.secret, onchange: e => { f.secret = e.target.checked; render(); } }), 'Hidden'),
+      f.secret ? h('button', { class: 'mini', onclick: () => { f._show = !f._show; render(); } }, f._show ? 'Hide' : 'Show') : null,
+      f.secret ? h('button', { class: 'mini', onclick: () => { f.value = genPassword(); f._show = true; render(); } }, 'Generate') : null,
+      h('button', { class: 'mini', onclick: () => { d.fields.splice(i, 1); render(); } }, 'Remove field'))));
+  return h('div', { class: 'panel' },
+    h('div', { class: 'hd' }, h('h2', null, ui.isNew ? 'New item' : 'Edit item')),
+    ui.isNew ? h('div', null, h('label', { class: 'lbl' }, 'Type'),
+      h('select', { onchange: e => { const t = e.target.value; d.type = t; d.fields = TYPES[t].fields.map(([label, secret]) => ({ label, value: '', secret })); render(); } },
+        Object.entries(TYPES).map(([k, t]) => h('option', { value: k, selected: d.type === k }, t.label)))) : null,
+    h('label', { class: 'lbl' }, 'Title'),
+    h('input', { class: 'inp', placeholder: 'e.g. GitHub', value: d.title, oninput: e => d.title = e.target.value }),
+    h('label', { class: 'lbl' }, 'Fields'),
+    fieldRows,
+    h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: () => { d.fields.push({ label: '', value: '', secret: false }); render(); } }, '+ Add field')),
+    h('label', { class: 'lbl' }, 'Notes'),
+    h('textarea', { oninput: e => d.notes = e.target.value, value: d.notes }),
+    h('div', { class: 'bar' },
+      h('button', { class: 'btn pri', disabled: ui.busy, onclick: () => run(async () => {
+        const clean = { id: d.id, type: d.type, title: d.title.trim() || 'Untitled', notes: d.notes, created: d.created, updated: Date.now(),
+          fields: d.fields.filter(f => f.label || f.value).map(f => ({ label: f.label, value: f.value, secret: !!f.secret })) };
+        const before = vault.entries.slice();
+        const i = vault.entries.findIndex(x => x.id === clean.id);
+        if (i >= 0) vault.entries[i] = clean; else vault.entries.push(clean);
+        try { await persist(); } catch (err) { vault.entries = before; throw err; }
+        ui.sel = clean.id; ui.editing = false; ui.isNew = false; ui.draft = null; toast('Saved to your USB stick');
+      }) }, 'Save'),
+      h('button', { class: 'btn', onclick: () => { ui.editing = false; ui.isNew = false; ui.draft = null; ui.status = null; render(); } }, 'Cancel')),
+    statusEl());
+}
+
+// ---------- vault file menu ----------
+function fileModal() {
+  const f = ui.form;
+  return h('div', { class: 'modal' },
+    h('h3', null, 'Your vault file'),
+    h('p', { class: 'small' }, 'Your vault is saved in “' + session.handle.name + '” on your USB stick. It is encrypted, and every change is saved to the stick right away.'),
+    h('h3', null, 'Save a copy'),
+    h('p', { class: 'small' }, 'Makes an exact copy of the vault file (for example on a second USB stick). A copy includes the key, so keep it as safe as the stick itself. Make a new copy after big changes.'),
+    h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn pri', disabled: ui.busy, onclick: () => run(async () => { await saveCopy(); ui.status = { text: 'Copy saved.', kind: 'ok' }; }) }, 'Save a copy…')),
+    h('h3', null, 'Passphrase'),
+    h('p', { class: 'small' }, session.pw ? 'A passphrase is set. Enter a new one below, or leave both boxes empty to remove it.' : 'No passphrase is set. Add one so a lost stick alone can’t open your vault.'),
+    h('input', bind(f, 'newPass', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'New passphrase' })),
+    h('input', bind(f, 'newPass2', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'Repeat new passphrase', style: 'margin-top:8px' })),
+    h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn', disabled: ui.busy, onclick: () => run(async () => { await changePassphrase(); ui.status = { text: 'Passphrase updated.', kind: 'ok' }; }) }, 'Update passphrase')),
+    statusEl(),
+    h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => { ui.modal = null; ui.status = null; render(); } }, 'Close')));
+}
+
+// ---------- root ----------
+function render() {
+  const app = document.getElementById('app');
+  const unlocked = !!vault;
+  const hdr = h('header', null,
+    h('div', { class: 'brand' }, 'USB Stick ', h('span', null, 'Vault')),
+    unlocked ? [
+      h('button', { class: 'btn', onclick: () => { ui.modal = 'file'; ui.status = null; render(); } }, 'Vault file'),
+      h('button', { class: 'btn pri', onclick: () => lock() }, 'Lock')] : null);
+  let body;
+  const unsupported = !window.showOpenFilePicker || !window.showSaveFilePicker || !crypto.subtle || !window.indexedDB;
+  if (unsupported) body = h('div', { class: 'card' }, h('h1', null, 'Can’t run here'),
+    h('p', null, 'This app needs desktop Chrome or Edge (it reads and saves your vault file on the USB stick using the File System Access API).'));
+  else if (unlocked) body = vaultScreen();
+  else if (ui.mode === 'create') body = setupScreen();
+  else body = lockedScreen();
+  const overlay = unlocked && ui.modal ? h('div', { class: 'overlay', onclick: e => { if (e.target.classList.contains('overlay')) { ui.modal = null; render(); } } }, fileModal()) : null;
+  app.replaceChildren(hdr, h('main', null, body), overlay);
+}
+render();
+// Find out whether this computer already remembers a vault stick (decides whether to offer "create" or just "unlock").
+idb.get('last').then(v => { ui.hasLast = !!v; render(); }).catch(() => { ui.hasLast = false; render(); });
+})();
+</script>
 </body>
 </html>
