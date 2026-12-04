@@ -216,7 +216,7 @@ layout: null
 
         /* --- State Variables --- */
         let state = {
-            timer: { isRunning: false, seconds: 0, intervalId: null },
+            timer: { isRunning: false, seconds: 0, intervalId: null, startTime: 0, accumulatedSeconds: 0 },
             costs: { hourly: 45, mileage: 0.67 },
             metrics: { distanceMiles: 0, extraTotal: 0 },
             extrasList: []
@@ -238,6 +238,8 @@ layout: null
             if (state.timer.isRunning) {
                 // Pause
                 clearInterval(state.timer.intervalId);
+                state.timer.accumulatedSeconds = state.timer.seconds; // Save the total time tracked so far
+                
                 btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
                 btn.classList.add('bg-brand-500', 'hover:bg-brand-600');
                 icon.classList.remove('fa-pause');
@@ -245,11 +247,17 @@ layout: null
                 icon.classList.add('ml-1'); // offset for play icon
             } else {
                 // Start
+                state.timer.startTime = Date.now(); // Record the exact moment we started
+                
                 state.timer.intervalId = setInterval(() => {
-                    state.timer.seconds++;
+                    // Calculate real time passed since start, plus any previously accumulated time
+                    const elapsedSinceStart = Math.floor((Date.now() - state.timer.startTime) / 1000);
+                    state.timer.seconds = state.timer.accumulatedSeconds + elapsedSinceStart;
+                    
                     document.getElementById('stopwatch-display').innerText = formatTime(state.timer.seconds);
                     updateTotals();
                 }, 1000);
+                
                 btn.classList.remove('bg-brand-500', 'hover:bg-brand-600');
                 btn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
                 icon.classList.remove('fa-play', 'ml-1');
@@ -261,6 +269,7 @@ layout: null
         function resetTimer() {
             if (state.timer.isRunning) toggleTimer(); // stop it first
             state.timer.seconds = 0;
+            state.timer.accumulatedSeconds = 0; // Clear saved memory
             document.getElementById('stopwatch-display').innerText = formatTime(0);
             updateTotals();
         }
@@ -479,4 +488,3 @@ layout: null
     </script>
 </body>
 </html>
-
